@@ -1,0 +1,18 @@
+{
+	"alphanumeric": null,
+	"autoDown": 3,
+	"autoUp": 2,
+	"columns": 3,
+	"limitMin": 3,
+	"nightMode": false,
+	"qty": {
+		"char": 10,
+		"color": 12
+	},
+	"sound": true,
+	"timeRate": 1500,
+	"timeStimulus": 1000,
+	"piper_model": "",
+	"piper_sample_rate": ""
+}
+

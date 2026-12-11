@@ -1,0 +1,71 @@
+on:
+  push:
+    tags:
+      - '[0-9]*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        shell: bash
+
+    env:
+      GH_TOKEN: ${{ github.token }}
+
+    steps:
+      - name: Checkout
+        run: |
+          gh repo clone ${{ github.repository }} . -- --depth 1
+          git checkout ${{ github.sha }}
+
+      - name: Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libasound2-dev
+
+      - name: Setup Rust
+        run: |
+          rustup update stable
+          rustup default stable
+
+      - name: Build
+        run: |
+          for sub_dir in */; do
+            dir=${sub_dir%/}
+            if [ -f "$dir/Cargo.toml" ]; then
+              echo "--- Building: $dir ---"
+              cd "$dir"
+              cargo build --release
+              mkdir -p bin
+              cp "target/release/${dir}" "bin/"
+              cd ..
+            fi
+          done
+
+      - name: Package
+        run: |
+          mkdir -p build_output
+          for sub_dir in */; do
+            dir=${sub_dir%/}
+            if [ -f "$dir/Cargo.toml" ]; then
+              echo "--- Packaging: $dir ---"
+              mkdir -p "build_output/$dir"
+              cp "$dir/bin/"* "build_output/$dir/"
+              cp "$dir/frontend/config.json" "build_output/$dir/"
+            fi
+          done
+          cp "LICENSE.txt" build_output/
+          cp "README.md" build_output/
+          cd build_output
+          tar -czvf "../MemoryTasks-linux-amd64.tar.gz" .
+
+      - name: Release
+        run: |
+          gh release create ${{ github.ref_name }} || true
+          gh release upload ${{ github.ref_name }} *.tar.gz --clobber
+
